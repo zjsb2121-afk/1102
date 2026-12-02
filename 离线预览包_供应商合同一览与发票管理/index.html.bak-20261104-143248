@@ -1,0 +1,2717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>利通交易系统（客户端）· 供应商合同管理一览 & 发票管理</title>
+<style>
+/* ============================================================================
+   OpenConstructionERP Design System · Token Layer
+   规范源：Ardot《OpenConstructionERP Design System》(File ID: 721726160609838)
+   全局铁律：禁止出现任何 Emoji 表情，全部使用专业 SVG 图标与标准语义 Token
+   ========================================================================== */
+:root {
+  /* Brand Tokens */
+  --brand-primary: #2563EB;
+  --brand-primary-hover: #1D4ED8;
+  --brand-primary-pressed: #1E40AF;
+  --brand-soft: #EFF6FF;
+  --brand-border: #DBEAFE;
+
+  /* Surface Tokens */
+  --surface-canvas: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --surface-muted: #F1F5F9;
+  --surface-row-hover: #F8FAFC;
+  --surface-border: #E2E8F0;
+  --surface-border-strong: #CBD5E1;
+  --surface-scrim: rgba(15, 23, 42, 0.45);
+  --surface-scrim-deep: rgba(15, 23, 42, 0.85);
+
+  /* Content / Typography Tokens */
+  --content-title: #0F172A;
+  --content-primary: #1E293B;
+  --content-secondary: #475569;
+  --content-muted: #64748B;
+  --content-disabled: #94A3B8;
+  --content-inverse: #FFFFFF;
+
+  /* State Tokens */
+  --status-success: #059669;
+  --status-success-soft: #ECFDF5;
+  --status-success-border: #A7F3D0;
+  --status-warning: #D97706;
+  --status-warning-soft: #FFFBEB;
+  --status-warning-border: #FDE68A;
+  --status-danger: #DC2626;
+  --status-danger-soft: #FEF2F2;
+  --status-danger-border: #FECACA;
+  --status-info: #2563EB;
+  --status-info-soft: #EFF6FF;
+  --status-info-border: #BFDBFE;
+
+  /* Search Highlight Token (黑字浅黄底) */
+  --highlight-bg: #FEF08A;
+  --highlight-text: #0F172A;
+
+  /* Radius Tokens */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  /* Elevation / Shadow */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  --shadow-dropdown: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+  --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+  --shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-normal: 200ms;
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; width: 100%; }
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--content-primary);
+  background: var(--surface-canvas);
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  overflow: hidden;
+}
+
+/* 统一搜索命中高亮标签 (黑字浅黄底) */
+mark.search-highlight {
+  background-color: var(--highlight-bg);
+  color: var(--highlight-text);
+  padding: 1px 3px;
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+/* SVG 图标基础样式 */
+.svg-icon {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   App Layout: Sidebar & Main Viewport
+   ========================================================================== */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: #0B192C;
+  color: #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  z-index: 20;
+}
+.sidebar-header {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sidebar-logo {
+  width: 28px;
+  height: 28px;
+  background: #2563EB;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.5px;
+}
+.sidebar-title { font-size: 14px; font-weight: 600; color: #FFFFFF; }
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-group-title {
+  font-size: 11px;
+  color: #64748B;
+  padding: 8px 10px 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.nav-item {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #94A3B8;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+}
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+}
+.nav-item.is-active {
+  background: #2563EB;
+  color: #FFFFFF;
+  font-weight: 500;
+}
+.nav-sub {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.nav-sub .nav-item { height: 32px; font-size: 12.5px; }
+
+/* Main Area */
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-canvas);
+  position: relative;
+}
+
+/* Topbar */
+.topbar {
+  height: 50px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--surface-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--content-secondary);
+}
+.breadcrumb-separator { color: var(--content-muted); }
+.breadcrumb-current { color: var(--content-title); font-weight: 600; }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.quick-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  font-size: 12px;
+  color: var(--content-muted);
+  cursor: pointer;
+}
+.quick-search kbd {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-family: inherit;
+  color: var(--content-secondary);
+}
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--surface-border);
+}
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: #E0E7FF;
+  color: #3730A3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 12px;
+}
+.user-meta { display: flex; flex-direction: column; }
+.user-name { font-size: 12.5px; font-weight: 600; color: var(--content-title); line-height: 1.2; }
+.user-phone { font-size: 11px; color: var(--content-muted); }
+
+/* Multi-Tab Bar */
+.tabbar {
+  height: 38px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--surface-border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 4px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.view-tab {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--content-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+  white-space: nowrap;
+}
+.view-tab:hover { background: var(--surface-muted); color: var(--content-title); }
+.view-tab.is-active {
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+  border-color: var(--brand-border);
+  font-weight: 600;
+}
+.view-tab-close {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--content-muted);
+  font-size: 11px;
+}
+.view-tab-close:hover { background: rgba(0, 0, 0, 0.08); color: var(--content-title); }
+
+/* Page Container */
+.page-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Section Header */
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.section-header-left h1 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--content-title);
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-header-left p {
+  font-size: 12.5px;
+  color: var(--content-muted);
+  margin-top: 4px;
+}
+.section-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Metric Cards */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.metric-card {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: var(--shadow-card);
+  transition: all var(--dur-normal) var(--ease-std);
+}
+.metric-card:hover {
+  box-shadow: var(--shadow-dropdown);
+  border-color: var(--surface-border-strong);
+}
+.metric-card-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--content-secondary);
+}
+.metric-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--surface-bg);
+  color: var(--content-muted);
+  flex-shrink: 0;
+  transition: all var(--dur-fast) ease;
+}
+.metric-card:hover .metric-icon-badge {
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+}
+.metric-svg {
+  width: 13.5px;
+  height: 13.5px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.metric-card-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--content-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+.metric-card-val.is-danger { color: var(--status-danger); }
+.metric-card-val.is-brand { color: var(--brand-primary); }
+.metric-card-sub { font-size: 11.5px; color: var(--content-muted); margin-top: 2px; }
+
+/* Filter Toolbar Card */
+.filter-card {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+.filter-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.filter-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Form Controls */
+.form-input {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border-strong);
+  background: var(--surface-card);
+  color: var(--content-primary);
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  transition: all var(--dur-fast) ease;
+}
+.form-input:focus {
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-focus);
+}
+.form-input::placeholder { color: var(--content-muted); }
+
+/* ============================================================================
+   Custom Dropdown Component (遵循 OpenConstructionERP 规范，彻底替代原生 Select)
+   ========================================================================== */
+.custom-select {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  user-select: none;
+}
+.select-trigger {
+  height: 34px;
+  padding: 0 28px 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border-strong);
+  background: var(--surface-card);
+  color: var(--content-primary);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all var(--dur-fast) ease;
+}
+.select-trigger:hover {
+  border-color: var(--brand-primary);
+}
+.select-trigger.is-active {
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-focus);
+}
+.select-trigger::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--content-muted);
+  transition: transform var(--dur-fast) ease;
+}
+.select-trigger.is-active::after {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.select-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-dropdown);
+  padding: 4px 0;
+  z-index: 100;
+  max-height: 220px;
+  overflow-y: auto;
+  animation: fadeIn var(--dur-fast) var(--ease-std);
+}
+.select-option {
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--content-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background var(--dur-fast) ease;
+}
+.select-option:hover {
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+}
+.select-option.is-selected {
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+.select-option.is-selected::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 9px;
+  border: solid var(--brand-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: 2px;
+}
+
+/* Buttons */
+.btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border-strong);
+  background: var(--surface-card);
+  color: var(--content-primary);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+  user-select: none;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--surface-muted);
+  border-color: var(--content-muted);
+}
+.btn-primary {
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  border-color: var(--brand-primary);
+}
+.btn-primary:hover {
+  background: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
+}
+.btn-danger {
+  background: var(--status-danger);
+  color: #FFFFFF;
+  border-color: var(--status-danger);
+}
+.btn-danger:hover {
+  background: #B91C1C;
+}
+
+/* Ghost / Outline 规范幽灵按钮 (遵循UI规范：编辑蓝字蓝框，作废红字红框) */
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+  white-space: nowrap;
+  font-family: inherit;
+  user-select: none;
+  box-sizing: border-box;
+}
+.ghost-btn.is-primary {
+  color: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
+}
+.ghost-btn.is-primary:hover {
+  background: var(--brand-soft);
+  color: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
+}
+.ghost-btn.is-primary:active {
+  background: #DBEAFE;
+}
+.ghost-btn.is-danger {
+  color: var(--status-danger);
+  border: 1px solid var(--status-danger);
+}
+.ghost-btn.is-danger:hover {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #B91C1C;
+}
+.ghost-btn.is-danger:active {
+  background: #FEE2E2;
+}
+
+/* 编号可点击链接 (合同编号/采购单) */
+.table-code-link {
+  color: var(--brand-primary);
+  font-weight: 500;
+  font-family: var(--font-mono);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  word-break: keep-all;
+  display: inline-block;
+  transition: color var(--dur-fast) ease;
+}
+.table-code-link:hover {
+  color: var(--brand-primary-hover);
+  text-decoration: underline;
+}
+.empty-dash {
+  color: var(--content-muted);
+  user-select: none;
+}
+
+/* Sub-Tab Navigation for Contract Table */
+.contract-subtabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 2px solid var(--surface-border);
+  padding-bottom: 2px;
+}
+.contract-subtab {
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--content-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  position: relative;
+  transition: all var(--dur-fast) ease;
+}
+.contract-subtab:hover { color: var(--content-title); }
+.contract-subtab.is-active {
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+.contract-subtab.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--brand-primary);
+  border-radius: 2px;
+}
+
+/* Data Table Card */
+.table-card {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.table-responsive {
+  overflow-x: auto;
+  width: 100%;
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+table.data-table th {
+  background: #F8FAFC;
+  color: var(--content-secondary);
+  font-weight: 600;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--surface-border);
+  white-space: nowrap;
+}
+table.data-table td {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--surface-border);
+  color: var(--content-primary);
+  vertical-align: middle;
+}
+table.data-table tr:hover td { background: var(--surface-row-hover); }
+table.data-table tr.total-row td {
+  background: #F8FAFC;
+  font-weight: 700;
+  color: var(--content-title);
+  border-top: 2px solid var(--surface-border);
+}
+
+/* Status Badges */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  user-select: none;
+}
+.status-pill.is-success {
+  background: var(--status-success-soft);
+  color: var(--status-success);
+  border: 1px solid var(--status-success-border);
+}
+.status-pill.is-warning {
+  background: var(--status-warning-soft);
+  color: var(--status-warning);
+  border: 1px solid var(--status-warning-border);
+}
+.status-pill.is-neutral {
+  background: var(--surface-muted);
+  color: var(--content-secondary);
+  border: 1px solid var(--surface-border);
+}
+
+/* File Attachment Link in Table (严格防折行，单行溢出省略号) */
+.attachment-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--brand-primary);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 1px 0;
+  text-decoration: none;
+  font-family: inherit;
+  font-weight: 500;
+  max-width: 195px;
+  white-space: nowrap;
+}
+.attachment-link-btn .attachment-text {
+  display: inline-block;
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.attachment-link-btn:hover .attachment-text {
+  color: var(--brand-primary-hover);
+  text-decoration: underline;
+}
+
+/* 单元格单行防折行与优雅省略号 */
+.table-ellipsis-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+  line-height: 1.4;
+}
+
+/* 鼠标移入浮动 Toast 提示卡片 (显示超长全部文字) */
+.hover-text-tooltip {
+  position: fixed;
+  z-index: 10000;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  max-width: 380px;
+  word-break: break-all;
+  white-space: normal;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  display: none;
+}
+.hover-text-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.hover-text-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border-width: 5px;
+  border-style: solid;
+  border-color: rgba(15, 23, 42, 0.94) transparent transparent transparent;
+}
+.hover-text-tooltip.tooltip-bottom::after {
+  top: auto;
+  bottom: 100%;
+  border-color: transparent transparent rgba(15, 23, 42, 0.94) transparent;
+}
+
+/* Pagination Bar */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--surface-card);
+  border-top: 1px solid var(--surface-border);
+  font-size: 12.5px;
+  color: var(--content-secondary);
+}
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.page-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--content-primary);
+}
+.page-btn:hover { background: var(--surface-muted); }
+.page-btn.is-active {
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  border-color: var(--brand-primary);
+}
+
+/* ============================================================================
+   Lightbox: 就地发票原生预览
+   ========================================================================== */
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--surface-scrim-deep);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn var(--dur-normal) var(--ease-std);
+}
+.lightbox-header {
+  height: 52px;
+  background: rgba(15, 23, 42, 0.95);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+.lightbox-title { display: flex; align-items: center; gap: 10px; }
+.lightbox-title h3 { font-size: 14px; font-weight: 600; }
+.lightbox-toolbar { display: flex; align-items: center; gap: 8px; }
+.lightbox-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+}
+.lightbox-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.lightbox-body {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+.lightbox-stage {
+  max-width: 90%;
+  max-height: 90%;
+  transition: transform var(--dur-fast) ease-out;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius-sm);
+  background: #FFFFFF;
+}
+.lightbox-stepper {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all var(--dur-fast) ease;
+}
+.lightbox-stepper:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-50%) scale(1.08);
+}
+.lightbox-stepper.is-prev { left: 24px; }
+.lightbox-stepper.is-next { right: 24px; }
+
+/* ============================================================================
+   Workspace Modal: 彻底解决样式错乱、输入框超出与横向滚动条
+   ========================================================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--surface-scrim);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: fadeIn var(--dur-normal) var(--ease-std);
+}
+.workspace-modal {
+  width: 1080px;
+  max-width: 96vw;
+  height: 86vh;
+  background: var(--surface-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* 严防外层溢出 */
+  border: 1px solid var(--surface-border);
+  animation: scaleUp var(--dur-normal) var(--ease-std);
+}
+.modal-header {
+  height: 52px;
+  border-bottom: 1px solid var(--surface-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  flex-shrink: 0;
+  background: var(--surface-card);
+}
+.modal-header h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--content-title);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--content-muted);
+  font-size: 16px;
+}
+.modal-close-btn:hover { background: var(--surface-muted); color: var(--content-title); }
+
+.workspace-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden; /* 严禁外层横向滚动条 */
+}
+/* Left Pane (48%) */
+.workspace-left {
+  width: 48%;
+  flex-shrink: 0;
+  border-right: 1px solid var(--surface-border);
+  background: #F8FAFC;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.workspace-left-toolbar {
+  height: 42px;
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+.workspace-left-content {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.invoice-preview-frame {
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--surface-border);
+  transition: transform var(--dur-fast) ease-out;
+  background: #FFFFFF;
+}
+.upload-dropzone {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  border: 2px dashed var(--brand-border);
+  background: #FFFFFF;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+}
+.upload-dropzone:hover {
+  border-color: var(--brand-primary);
+  background: var(--brand-soft);
+}
+
+/* Right Pane (52%): 严防宽度撑破与横向滚动 */
+.workspace-right {
+  width: 52%;
+  flex: 1;
+  min-width: 0; /* 极其关键：防止子网格溢出 */
+  overflow-y: auto;
+  overflow-x: hidden; /* 杜绝横向滚动条 */
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface-canvas);
+}
+.form-card {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.form-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--content-title);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--surface-border);
+}
+/* 严格等分且绝不溢出的两列网格 */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.form-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--content-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.form-field-label .req { color: var(--status-danger); margin-left: 2px; }
+
+/* Modal Footer */
+.modal-footer {
+  height: 52px;
+  background: var(--surface-card);
+  border-top: 1px solid var(--surface-border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   Confirm Modal: 遵循 UI 规范的高危操作（作废发票）确认模态窗
+   ========================================================================== */
+.confirm-modal-box {
+  width: 440px;
+  background: var(--surface-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  border: 1px solid var(--surface-border);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: scaleUp var(--dur-normal) var(--ease-std);
+}
+.confirm-modal-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.confirm-icon-danger {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  background: var(--status-danger-soft);
+  color: var(--status-danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.confirm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Animations & Toast */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scaleUp { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+
+.toast-box {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast-item {
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: #0F172A;
+  color: #FFFFFF;
+  font-size: 13px;
+  box-shadow: var(--shadow-dropdown);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: fadeIn var(--dur-normal) var(--ease-std);
+}
+.toast-item.is-success { background: #065F46; }
+.toast-item.is-warning { background: #92400E; }
+.toast-item.is-danger { background: #991B1B; }
+</style>
+</head>
+<body>
+
+<!-- Left Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">立通</div>
+    <div class="sidebar-title">供应链中台</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-title">常用应用</div>
+    <div class="nav-item"><span>采购任务管理中心</span></div>
+    <div class="nav-item"><span>竞标协同</span></div>
+    <div class="nav-item"><span>采购管理</span></div>
+
+    <div class="nav-group-title">供应链核心</div>
+    <div class="nav-item is-open">
+      <span>供应商管理</span>
+    </div>
+    <div class="nav-sub">
+      <div class="nav-item"><span>供应商列表</span></div>
+      <div class="nav-item"><span>对账单</span></div>
+      <div class="nav-item"><span>供应商采购看板</span></div>
+      <div class="nav-item"><span>合同管理</span></div>
+      <div class="nav-item is-active" id="menuContractOverview" onclick="switchMainView('contract')">
+        <span>供应商合同管理一览</span>
+      </div>
+      <div class="nav-item" id="menuInvoice" onclick="switchMainView('invoice')">
+        <span>发票管理</span>
+      </div>
+    </div>
+
+    <div class="nav-group-title">工程支撑</div>
+    <div class="nav-item"><span>项目管理</span></div>
+    <div class="nav-item"><span>系统管理</span></div>
+    <div class="nav-item"><span>审批流程管理</span></div>
+  </nav>
+</aside>
+
+<!-- Main App Workspace -->
+<main class="app-main">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span>供应商管理</span>
+      <span class="breadcrumb-separator">/</span>
+      <span class="breadcrumb-current" id="breadcrumbText">供应商合同管理一览</span>
+    </div>
+    <div class="topbar-right">
+      <div class="quick-search">
+        <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span>搜索页面或询问 Agent</span>
+        <kbd>Ctrl + K</kbd>
+      </div>
+      <div class="topbar-user">
+        <div class="user-avatar">朱</div>
+        <div class="user-meta">
+          <div class="user-name">朱工</div>
+          <div class="user-phone">16677048193</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Multi-Tab Bar -->
+  <nav class="tabbar">
+    <button type="button" class="view-tab is-active" id="tabBtnContract" onclick="switchMainView('contract')">
+      <span>供应商合同管理一览</span>
+    </button>
+    <button type="button" class="view-tab" id="tabBtnInvoice" onclick="switchMainView('invoice')">
+      <span>发票管理</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================================
+       VIEW 1: 供应商合同管理一览（100% 忠实原平台 11 列，绝不乱造操作列）
+       ======================================================================== -->
+  <section class="page-container" id="viewContractOverview">
+    <!-- Header -->
+    <div class="section-header">
+      <div class="section-header-left">
+        <h1>供应商合同履约台账</h1>
+        <p>按供应商汇总合同、订单、收票与付款，并核验合同履约和资料状态。</p>
+      </div>
+      <div class="section-header-actions">
+        <span class="status-pill is-neutral" style="font-size: 12px; padding: 3px 8px;">
+          只读汇总
+        </span>
+      </div>
+    </div>
+
+    <!-- KPI Metric Cards (5 Cards - 带有风格统一规范图标) -->
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><path d="M3 21h18M3 7v14M21 7v14M6 11h4M6 15h4M14 11h4M14 15h4M9 21v-4h6v4M12 3L2 7h20L12 3z"></path></svg>
+          </span>
+          <span>供应商总数</span>
+        </div>
+        <div class="metric-card-val" id="metricSupplierCount">3</div>
+        <div class="metric-card-sub">合同 2 家 · 采购 1 家</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>
+          </span>
+          <span>签约覆盖率</span>
+        </div>
+        <div class="metric-card-val is-brand" id="metricContractCoverage">66.7%</div>
+        <div class="metric-card-sub">有效合同 2 份</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+          </span>
+          <span>供货总额（万元）</span>
+        </div>
+        <div class="metric-card-val" id="metricSupplyTotal">871.94</div>
+        <div class="metric-card-sub">累计订单 1 张</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+          </span>
+          <span>未付款合计（万元）</span>
+        </div>
+        <div class="metric-card-val is-danger" id="metricUnpaidTotal">871.94</div>
+        <div class="metric-card-sub">涉及 2 家供应商</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="9" y1="15" x2="15" y2="9"></line><circle cx="9.5" cy="9.5" r=".5" fill="currentColor"></circle><circle cx="14.5" cy="14.5" r=".5" fill="currentColor"></circle></svg>
+          </span>
+          <span>发票回收率</span>
+        </div>
+        <div class="metric-card-val" id="metricInvoiceRate">0%</div>
+        <div class="metric-card-sub">0 / 871.94 万元</div>
+      </div>
+    </div>
+
+    <!-- Contract Subtabs -->
+    <div class="contract-subtabs">
+      <div class="contract-subtab" id="subtabCompany" onclick="switchContractSubtab('company')">公司供应商一览表</div>
+      <div class="contract-subtab is-active" id="subtabProject" onclick="switchContractSubtab('project')">项目供应商一览表</div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="filter-card">
+      <div class="filter-left">
+        <input type="text" class="form-input" id="contractSearchInput" placeholder="搜索供应商、联系人、电话" style="width: 260px;" oninput="filterContractTable()">
+        
+        <!-- 自定义下拉框：项目选择 (OpenConstructionERP 规范) -->
+        <div class="custom-select" id="customContractProjectSelect" style="width: 220px;">
+          <div class="select-trigger" onclick="toggleDropdown('customContractProjectSelect')">
+            <span class="trigger-label">法辅在线·南宁总部</span>
+          </div>
+          <div class="select-dropdown-menu" hidden>
+            <div class="select-option is-selected" onclick="selectDropdownOption('customContractProjectSelect', '法辅在线·南宁总部', filterContractTable)">法辅在线·南宁总部</div>
+            <div class="select-option" onclick="selectDropdownOption('customContractProjectSelect', '汉军·五象一号', filterContractTable)">汉军·五象一号</div>
+            <div class="select-option" onclick="selectDropdownOption('customContractProjectSelect', '全部项目', filterContractTable)">全部工程项目</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="filterContractTable()">
+          <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          查询
+        </button>
+        <button type="button" class="btn" onclick="resetContractFilter()">重置</button>
+        <button type="button" class="btn" onclick="showToast('数据已刷新')">
+          <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+          刷新
+        </button>
+      </div>
+      <div class="filter-right">
+        <span style="font-size: 11.5px; color: var(--content-muted);">金额单位：万元（悬停显示元）</span>
+      </div>
+    </div>
+
+    <!-- Data Table Card (严格遵循原平台 11 列，绝不增删列) -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="data-table" id="contractTable">
+          <thead>
+            <tr>
+              <th style="width: 50px;">序号</th>
+              <th style="width: 250px;">供应商名称</th>
+              <th style="width: 100px;">合同状况</th>
+              <th style="width: 80px; text-align: center;">订单数</th>
+              <th style="width: 130px; text-align: right;">合同总金额（万元）</th>
+              <th style="width: 130px; text-align: right;">供货金额（万元）</th>
+              <th style="width: 130px; text-align: right;">收票金额（万元）</th>
+              <th style="width: 130px; text-align: right;">未付款（万元）</th>
+              <th style="width: 90px; text-align: center;">合格证</th>
+              <th style="width: 110px; text-align: center;">质量检测报告</th>
+              <th style="width: 120px; text-align: center;">第三方检测报告</th>
+            </tr>
+          </thead>
+          <tbody id="contractTableBody">
+            <!-- Dynamically Rendered -->
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="4" style="text-align: center;">合计</td>
+              <td style="text-align: right;" id="totalContractAmt">871.94</td>
+              <td style="text-align: right;" id="totalSupplyAmt">871.94</td>
+              <td style="text-align: right;" id="totalInvoiceAmt">0.00</td>
+              <td style="text-align: right; color: var(--status-danger);" id="totalUnpaidAmt">871.94</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       VIEW 2: 发票管理
+       ======================================================================== -->
+  <section class="page-container" id="viewInvoice" hidden>
+    <!-- Header -->
+    <div class="section-header">
+      <div class="section-header-left">
+        <h1>发票管理</h1>
+        <p>汇总各合同登记的增值税发票，支持上传识别与手工登记。</p>
+      </div>
+      <div class="section-header-actions">
+        <button type="button" class="btn" onclick="exportInvoiceData()">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          导出发票台账
+        </button>
+        <button type="button" class="btn btn-primary" onclick="openInvoiceEditor(null)">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          新建发票
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Metric Cards (4 Cards - 带有风格统一规范图标) -->
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          </span>
+          <span>发票张数</span>
+        </div>
+        <div class="metric-card-val" id="metricInvoiceCount">12</div>
+        <div class="metric-card-sub">当前筛选范围</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5l6 8.5 6-8.5"></path><path d="M12 12v9"></path><path d="M6.5 13.5h11"></path><path d="M7 17.5h10"></path></svg>
+          </span>
+          <span>价税合计（元）</span>
+        </div>
+        <div class="metric-card-val" id="metricInvoiceTotal">1,539,233.02</div>
+        <div class="metric-card-sub">合计金额</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="14.01"></line><line x1="12" y1="14" x2="12" y2="14.01"></line><line x1="8" y1="14" x2="8" y2="14.01"></line><line x1="16" y1="18" x2="16" y2="18.01"></line><line x1="12" y1="18" x2="12" y2="18.01"></line><line x1="8" y1="18" x2="8" y2="18.01"></line></svg>
+          </span>
+          <span>其中税额（元）</span>
+        </div>
+        <div class="metric-card-val is-brand" id="metricInvoiceTax">177,079.91</div>
+        <div class="metric-card-sub">不含税 1,362,153.11</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card-label">
+          <span class="metric-icon-badge">
+            <svg class="metric-svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </span>
+          <span>涉及销售方</span>
+        </div>
+        <div class="metric-card-val" id="metricSellerCount">7</div>
+        <div class="metric-card-sub">家销售方</div>
+      </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="filter-card">
+      <div class="filter-left">
+        <input type="text" class="form-input" id="invoiceSearchInput" placeholder="搜索发票号码 / 销售方 / 合同编号 / 开票日期" style="width: 310px;" oninput="filterInvoiceTable()">
+        
+        <!-- 自定义下拉框：销售方 -->
+        <div class="custom-select" id="customInvoiceSellerSelect" style="width: 190px;">
+          <div class="select-trigger" onclick="toggleDropdown('customInvoiceSellerSelect')">
+            <span class="trigger-label">全部销售方</span>
+          </div>
+          <div class="select-dropdown-menu" hidden>
+            <div class="select-option is-selected" onclick="selectDropdownOption('customInvoiceSellerSelect', '', filterInvoiceTable)">全部销售方</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceSellerSelect', '北海新昌建设工程有限公司', filterInvoiceTable)">北海新昌建设工程有限公司</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceSellerSelect', '南宁市武鸣区楼天建材店', filterInvoiceTable)">南宁市武鸣区楼天建材店</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceSellerSelect', '南宁市经开区鑫麦建材经营部', filterInvoiceTable)">南宁市经开区鑫麦建材经营部</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceSellerSelect', '广西昆腾机电设备有限公司', filterInvoiceTable)">广西昆腾机电设备有限公司</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceSellerSelect', '广西三迅电梯有限公司', filterInvoiceTable)">广西三迅电梯有限公司</div>
+          </div>
+        </div>
+
+        <!-- 自定义下拉框：月份 -->
+        <div class="custom-select" id="customInvoiceMonthSelect" style="width: 130px;">
+          <div class="select-trigger" onclick="toggleDropdown('customInvoiceMonthSelect')">
+            <span class="trigger-label">全部月份</span>
+          </div>
+          <div class="select-dropdown-menu" hidden>
+            <div class="select-option is-selected" onclick="selectDropdownOption('customInvoiceMonthSelect', '', filterInvoiceTable)">全部月份</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceMonthSelect', '2026-06', filterInvoiceTable)">2026年06月</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceMonthSelect', '2026-05', filterInvoiceTable)">2026年05月</div>
+            <div class="select-option" onclick="selectDropdownOption('customInvoiceMonthSelect', '2026-02', filterInvoiceTable)">2026年02月</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn" onclick="resetInvoiceFilter()">重置</button>
+      </div>
+      <div class="filter-right">
+        <span style="font-size: 12px; color: var(--content-muted);" id="invoiceRecordsCountTip">12 条记录</span>
+      </div>
+    </div>
+
+    <!-- Data Table Card (严格遵循原平台 10 列规范，单行防折行与幽灵按钮) -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="data-table" id="invoiceTable">
+          <thead>
+            <tr>
+              <th style="width: 88px; min-width: 88px; white-space: nowrap;">开票日期</th>
+              <th style="width: 180px; min-width: 160px;">项目</th>
+              <th style="width: 175px; min-width: 165px;">发票号码</th>
+              <th style="width: 160px; min-width: 140px;">销售方</th>
+              <th style="width: 130px; min-width: 130px; white-space: nowrap;">合同编号</th>
+              <th style="width: 120px; min-width: 110px; white-space: nowrap;">采购单</th>
+              <th style="width: 95px; min-width: 95px; text-align: right; white-space: nowrap;">不含税金额</th>
+              <th style="width: 80px; min-width: 80px; text-align: right; white-space: nowrap;">税额</th>
+              <th style="width: 100px; min-width: 100px; text-align: right; white-space: nowrap;">价税合计</th>
+              <th style="width: 120px; min-width: 120px; text-align: center; white-space: nowrap;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="invoiceTableBody">
+            <!-- Dynamically Rendered -->
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination-bar">
+        <span>共 <strong id="totalInvoiceRecordCount">12</strong> 条数据</span>
+        <div class="pagination-controls">
+          <button type="button" class="page-btn">‹</button>
+          <button type="button" class="page-btn is-active">1</button>
+          <button type="button" class="page-btn">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==========================================================================
+     LIGHTBOX: 原生画廊 Lightbox (零跳转，就地查验发票)
+     ========================================================================== -->
+<div class="lightbox-overlay" id="lightboxModal" hidden>
+  <header class="lightbox-header">
+    <div class="lightbox-title">
+      <svg class="svg-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+      <div>
+        <h3 id="lightboxFileName">发票原件.png</h3>
+        <span style="font-size: 11.5px; opacity: 0.8;" id="lightboxFileSubtitle">发票号: 26452000000984051136</span>
+      </div>
+    </div>
+    <div class="lightbox-toolbar">
+      <button type="button" class="lightbox-btn" onclick="zoomLightbox(-0.2)">
+        <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+        缩小
+      </button>
+      <span style="font-size: 11px; width: 44px; text-align: center;" id="lightboxZoomLevelText">100%</span>
+      <button type="button" class="lightbox-btn" onclick="zoomLightbox(0.2)">
+        <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+        放大
+      </button>
+      <button type="button" class="lightbox-btn" onclick="rotateLightbox()">
+        <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        旋转 90°
+      </button>
+      <button type="button" class="lightbox-btn" onclick="resetLightboxTransform()">适应屏幕</button>
+      <button type="button" class="lightbox-btn" onclick="downloadCurrentLightboxFile()">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        下载
+      </button>
+      <button type="button" class="lightbox-btn" style="background: rgba(220, 38, 38, 0.4); border-color: transparent;" onclick="closeLightbox()">
+        关闭 (ESC)
+      </button>
+    </div>
+  </header>
+  <div class="lightbox-body">
+    <button type="button" class="lightbox-stepper is-prev" onclick="stepLightbox(-1)" title="上一张">‹</button>
+    <img src="" alt="发票原件" class="lightbox-stage" id="lightboxImage">
+    <button type="button" class="lightbox-stepper is-next" onclick="stepLightbox(1)" title="下一张">›</button>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     WORKSPACE MODAL: 左右双栏联动发票工作台 (输入框自适应，绝无横向溢出)
+     ========================================================================== -->
+<div class="modal-overlay" id="invoiceWorkspaceModal" hidden>
+  <div class="workspace-modal">
+    <!-- Modal Header -->
+    <header class="modal-header">
+      <h2 id="workspaceModalTitle">
+        <svg class="svg-icon" style="color: var(--brand-primary);" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        <span id="modalHeaderActionName">编辑发票</span>
+      </h2>
+      <button type="button" class="modal-close-btn" onclick="closeInvoiceWorkspace()" aria-label="关闭">
+        <svg class="ui-icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </header>
+
+    <!-- Modal Body: Split Pane (严格防溢出) -->
+    <div class="workspace-body">
+      <!-- Left Pane: Invoice Preview / Upload & OCR Viewport (48%) -->
+      <section class="workspace-left">
+        <div class="workspace-left-toolbar">
+          <span style="font-size: 12px; font-weight: 600; color: var(--content-title); display: flex; align-items: center; gap: 6px;">
+            <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            发票原件与 OCR 对账视口
+          </span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn" style="height: 26px; padding: 0 8px; font-size: 12px;" onclick="rotateWorkspaceImage()">
+              <svg class="svg-icon" style="width: 12px; height: 12px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              旋转
+            </button>
+            <button type="button" class="btn" style="height: 26px; padding: 0 8px; font-size: 12px;" onclick="triggerFileInput()">
+              <svg class="svg-icon" style="width: 12px; height: 12px;" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              替换附件
+            </button>
+            <input type="file" id="workspaceFileInput" style="display: none;" accept="image/*,.pdf" onchange="handleWorkspaceFileUpload(event)">
+          </div>
+        </div>
+
+        <div class="workspace-left-content" id="workspaceLeftContent">
+          <!-- State A: Image Exists -->
+          <div id="invoiceImageWrapper" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: auto;">
+            <img src="./assets/invoice_sample_1.png" alt="发票原件" class="invoice-preview-frame" id="workspaceInvoiceImg" style="transform: scale(1) rotate(0deg);">
+          </div>
+
+          <!-- State B: No Attachment Dropzone -->
+          <div class="upload-dropzone" id="invoiceUploadDropzone" hidden onclick="triggerFileInput()">
+            <svg class="svg-icon" style="width: 36px; height: 36px; color: var(--brand-primary);" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <div>
+              <div style="font-size: 14px; font-weight: 600; color: var(--content-title);">点击或拖拽发票文件到此</div>
+              <div style="font-size: 11.5px; color: var(--content-muted); margin-top: 3px;">支持 PDF / PNG / JPG，单个文件 ≤ 20 MB</div>
+            </div>
+            <button type="button" class="btn btn-primary" style="height: 28px; font-size: 12px; margin-top: 6px;" onclick="event.stopPropagation(); mockLoadSampleInvoice();">
+              载入标准发票样例并体验 OCR
+            </button>
+          </div>
+        </div>
+
+        <div style="padding: 8px 14px; background: #FFFFFF; border-top: 1px solid var(--surface-border); display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--content-muted);">
+          <span id="ocrStatusTipText">
+            <span class="status-pill is-success" style="font-size: 11px; padding: 1px 6px;">OCR 已匹配</span>
+            凭证原件与右侧 5 项关键字段已自动回显对齐
+          </span>
+          <span id="currentAttachmentName">企业微信截图_20261104092952.png</span>
+        </div>
+      </section>
+
+      <!-- Right Pane: 4 Structured Form Cards (52%，全自定义下拉与严格防溢出) -->
+      <section class="workspace-right">
+        <!-- Card 1: 业务归属与关联合同 (项目、关联合同、关联采购单合并于此) -->
+        <div class="form-card">
+          <div class="form-card-title">
+            <svg class="svg-icon" style="color: var(--brand-primary);" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            业务归属与关联合同
+          </div>
+          <div class="form-field">
+            <label class="form-field-label">所属工程项目 <span class="req">*</span></label>
+            <div class="custom-select" id="formCustomProjectSelect">
+              <div class="select-trigger" onclick="toggleDropdown('formCustomProjectSelect')">
+                <span class="trigger-label">CPP20261102193465 · 法辅在线南宁总部装修</span>
+              </div>
+              <div class="select-dropdown-menu" hidden>
+                <div class="select-option is-selected" onclick="selectDropdownOption('formCustomProjectSelect', 'CPP20261102193465 · 法辅在线南宁总部装修')">CPP20261102193465 · 法辅在线南宁总部装修</div>
+                <div class="select-option" onclick="selectDropdownOption('formCustomProjectSelect', 'CPP20260601001 · 南宁东站枢纽配套项目')">CPP20260601001 · 南宁东站枢纽配套项目</div>
+                <div class="select-option" onclick="selectDropdownOption('formCustomProjectSelect', 'CPP20260510002 · 汉军·五象一号公共配套工程')">CPP20260510002 · 汉军·五象一号公共配套工程</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label class="form-field-label">关联合同（可选）</label>
+              <div class="custom-select" id="formCustomContractSelect">
+                <div class="select-trigger" onclick="toggleDropdown('formCustomContractSelect')">
+                  <span class="trigger-label">HT-2026-000008（装饰建材采购合同）</span>
+                </div>
+                <div class="select-dropdown-menu" hidden>
+                  <div class="select-option is-selected" onclick="selectDropdownOption('formCustomContractSelect', 'HT-2026-000008（装饰建材采购合同）')">HT-2026-000008（装饰建材采购合同）</div>
+                  <div class="select-option" onclick="selectDropdownOption('formCustomContractSelect', 'HT-2026-000010（幕墙工程专业分包合同）')">HT-2026-000010（幕墙工程专业分包合同）</div>
+                  <div class="select-option" onclick="selectDropdownOption('formCustomContractSelect', 'HT-2026-000009（砂浆及辅材供应合同）')">HT-2026-000009（砂浆及辅材供应合同）</div>
+                  <div class="select-option" onclick="selectDropdownOption('formCustomContractSelect', '暂不关联合同')">暂不关联合同</div>
+                </div>
+              </div>
+            </div>
+            <div class="form-field">
+              <label class="form-field-label">关联采购单（可选）</label>
+              <div class="custom-select" id="formCustomOrderSelect">
+                <div class="select-trigger" onclick="toggleDropdown('formCustomOrderSelect')">
+                  <span class="trigger-label">暂不关联采购单</span>
+                </div>
+                <div class="select-dropdown-menu" hidden>
+                  <div class="select-option is-selected" onclick="selectDropdownOption('formCustomOrderSelect', '暂不关联采购单')">暂不关联采购单</div>
+                  <div class="select-option" onclick="selectDropdownOption('formCustomOrderSelect', 'CG-20260609-001 · 装饰铝单板第一批次')">CG-20260609-001 · 装饰铝单板第一批次</div>
+                  <div class="select-option" onclick="selectDropdownOption('formCustomOrderSelect', 'CG-20260520-004 · 配电箱及电缆急采单')">CG-20260520-004 · 配电箱及电缆急采单</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: 发票核心要素 -->
+        <div class="form-card">
+          <div class="form-card-title">
+            <svg class="svg-icon" style="color: var(--brand-primary);" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="6" y1="8" x2="10" y2="8"></line><line x1="6" y1="12" x2="14" y2="12"></line><line x1="6" y1="16" x2="18" y2="16"></line></svg>
+            发票核心要素
+          </div>
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label class="form-field-label">发票号码 <span class="req">*</span></label>
+              <input type="text" class="form-input" id="formInvoiceNumber" placeholder="请输入发票号码" value="26452000000984051136">
+            </div>
+            <div class="form-field">
+              <label class="form-field-label">开票日期 <span class="req">*</span></label>
+              <input type="date" class="form-input" id="formIssueDate" value="2026-06-09">
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-field-label">销售方全称 <span class="req">*</span></label>
+            <input type="text" class="form-input" id="formSellerName" placeholder="请输入销售方公司名称" value="北海新昌建设工程有限公司">
+          </div>
+        </div>
+
+        <!-- Card 3: 金额与税费核算 (消除浮点尾差) -->
+        <div class="form-card">
+          <div class="form-card-title" style="justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <svg class="svg-icon" style="color: var(--brand-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5l6 8.5 6-8.5"></path><path d="M12 12v9"></path><path d="M6.5 13.5h11"></path><path d="M7 17.5h10"></path></svg>
+              金额与税费核算
+            </div>
+            <span style="font-size: 11px; color: var(--status-success); font-weight: normal;">
+              严格货币双精度运算
+            </span>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label class="form-field-label">价税合计（元） <span class="req">*</span></label>
+              <input type="number" step="0.01" class="form-input" id="formTotalAmount" value="158750.48" oninput="calculateUntaxedAmount()">
+            </div>
+            <div class="form-field">
+              <label class="form-field-label">其中税额（元）</label>
+              <input type="number" step="0.01" class="form-input" id="formTaxAmount" value="18263.33" oninput="calculateUntaxedAmount()">
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-field-label">
+              <span>不含税金额（自动推导）</span>
+              <span style="font-size: 11px; color: var(--content-muted);">价税合计 - 税额</span>
+            </label>
+            <input type="text" class="form-input" id="formUntaxedAmount" readonly style="background: var(--surface-muted); font-weight: 600; color: var(--brand-primary);" value="140,487.15">
+          </div>
+        </div>
+
+        <!-- Card 4: 补充与备注 -->
+        <div class="form-card">
+          <div class="form-card-title">
+            <svg class="svg-icon" style="color: var(--brand-primary);" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            补充与备注
+          </div>
+          <div class="form-field">
+            <textarea class="form-input" id="formRemark" rows="2" style="height: auto; padding: 8px 12px;" placeholder="请输入开票补充说明、核销标记..."></textarea>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modal Footer (去掉多余解释字段，遵循规范右对齐按钮组) -->
+    <footer class="modal-footer">
+      <button type="button" class="btn" onclick="closeInvoiceWorkspace()">取消</button>
+      <button type="button" class="btn btn-primary" onclick="saveInvoiceRecord()">
+        <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        确认保存入库
+      </button>
+    </footer>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     CONFIRM MODAL: 符合 UI 规范的作废发票高危操作二次确认模态窗
+     ========================================================================== -->
+<div class="modal-overlay" id="dangerConfirmModal" hidden>
+  <div class="confirm-modal-box">
+    <div class="confirm-modal-body">
+      <div class="confirm-icon-danger">
+        <svg class="svg-icon" style="width: 20px; height: 20px;" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+        <h3 style="font-size: 15px; font-weight: 700; color: var(--content-title);">作废发票确认</h3>
+        <p style="font-size: 13px; color: var(--content-secondary); line-height: 1.5;" id="confirmModalDesc">
+          确定要作废该发票吗？此操作不可逆，作废后将冲减已收票金额并计入系统合规审计日志。
+        </p>
+      </div>
+    </div>
+    <div class="confirm-modal-actions">
+      <button type="button" class="btn" onclick="closeDangerConfirmModal()">取消</button>
+      <button type="button" class="btn btn-danger" onclick="executeVoidInvoice()">确认作废</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-box" id="toastContainer"></div>
+
+<!-- ==========================================================================
+     JavaScript 核心逻辑与状态机
+     ========================================================================== -->
+<script>
+// Mock Database: 供应商合同台账数据 (严格对应原平台数据)
+const initialContractData = [
+  {
+    id: 1,
+    supplierName: "南宁市良庆区嘉意建筑废弃物再生技术场",
+    contactStatus: "联系方式待完善",
+    hasContract: false,
+    orderCount: 1,
+    contractAmount: 0.00,
+    supplyAmount: 0.00,
+    invoiceAmount: 0.00,
+    unpaidAmount: 0.00,
+    certStatus: "待接入",
+    reportStatus: "待接入",
+    thirdReportStatus: "待接入",
+    project: "法辅在线·南宁总部"
+  },
+  {
+    id: 2,
+    supplierName: "广西北投装饰装修有限公司",
+    contactStatus: "张工 · 19882771829",
+    hasContract: true,
+    orderCount: 0,
+    contractAmount: 780.24,
+    supplyAmount: 780.24,
+    invoiceAmount: 0.00,
+    unpaidAmount: 780.24,
+    certStatus: "待接入",
+    reportStatus: "待接入",
+    thirdReportStatus: "待接入",
+    project: "法辅在线·南宁总部"
+  },
+  {
+    id: 3,
+    supplierName: "广西昆腾机电设备有限公司",
+    contactStatus: "张工 · 18892881910",
+    hasContract: true,
+    orderCount: 0,
+    contractAmount: 91.70,
+    supplyAmount: 91.70,
+    invoiceAmount: 0.00,
+    unpaidAmount: 91.70,
+    certStatus: "待接入",
+    reportStatus: "待接入",
+    thirdReportStatus: "待接入",
+    project: "法辅在线·南宁总部"
+  },
+  {
+    id: 4,
+    supplierName: "北海新昌建设工程有限公司",
+    contactStatus: "李工 · 13978002233",
+    hasContract: true,
+    orderCount: 0,
+    contractAmount: 4.17,
+    supplyAmount: 4.17,
+    invoiceAmount: 0.00,
+    unpaidAmount: 4.17,
+    certStatus: "待接入",
+    reportStatus: "待接入",
+    thirdReportStatus: "待接入",
+    project: "汉军·五象一号"
+  }
+];
+
+// Mock Database: 发票台账真实数据
+let invoiceRecords = [
+  {
+    id: 1,
+    issueDate: "2026-06-09",
+    projectName: "CPP20261102193465 · 法辅在线南宁总部装修",
+    invoiceNumber: "26452000000984051136",
+    fileName: "企业微信截图_20261104092952.png",
+    fileUrl: "./assets/invoice_sample_1.png",
+    sellerName: "北海新昌建设工程有限公司",
+    contractNo: "—",
+    orderCode: "—",
+    untaxedAmount: 140487.15,
+    taxAmount: 18263.33,
+    totalAmount: 158750.48,
+    remark: "幕墙玻璃第一批次进场发票"
+  },
+  {
+    id: 2,
+    issueDate: "2026-06-09",
+    projectName: "广西壮族自治区南宁市良庆区良庆镇金龙路15号五象绿地中心",
+    invoiceNumber: "26452000000984051136",
+    fileName: "微信图片_20260803145220_226_583.png",
+    fileUrl: "./assets/invoice_sample_1.png",
+    sellerName: "南宁市武鸣区楼天建材店",
+    contractNo: "HT-2026-000008",
+    orderCode: "—",
+    untaxedAmount: 140487.15,
+    taxAmount: 18263.33,
+    totalAmount: 158750.48,
+    remark: "轻钢龙骨材料款"
+  },
+  {
+    id: 3,
+    issueDate: "2026-06-09",
+    projectName: "南宁市青秀区长虹路66号南宁东站",
+    invoiceNumber: "26452000000984051136",
+    fileName: "微信图片_20260803145220_226_583.pdf",
+    fileUrl: "./assets/invoice_sample_1.png",
+    sellerName: "北海新昌建设工程有限公司",
+    contractNo: "HT-2026-000010",
+    orderCode: "—",
+    untaxedAmount: 140487.15,
+    taxAmount: 18263.33,
+    totalAmount: 158750.48,
+    remark: "铝单板专项采购"
+  },
+  {
+    id: 4,
+    issueDate: "2026-06-09",
+    projectName: "南宁市青秀区长虹路66号南宁东站",
+    invoiceNumber: "26452000000984051136",
+    fileName: "发票1.png",
+    fileUrl: "./assets/invoice_sample_1.png",
+    sellerName: "南宁市经开区鑫麦建材经营部",
+    contractNo: "HT-2026-000009",
+    orderCode: "—",
+    untaxedAmount: 140487.15,
+    taxAmount: 18263.33,
+    totalAmount: 158750.48,
+    remark: ""
+  },
+  {
+    id: 5,
+    issueDate: "2026-06-09",
+    projectName: "南宁市青秀区长虹路66号南宁东站",
+    invoiceNumber: "26452000000984051136",
+    fileName: "发票1.png",
+    fileUrl: "./assets/invoice_sample_1.png",
+    sellerName: "南宁市武鸣区楼天建材店",
+    contractNo: "HT-2026-000007",
+    orderCode: "—",
+    untaxedAmount: 140487.15,
+    taxAmount: 18263.33,
+    totalAmount: 158750.48,
+    remark: ""
+  },
+  {
+    id: 6,
+    issueDate: "2026-05-25",
+    projectName: "广西壮族自治区南宁市良庆区大沙田街道五象大道辅路公共篮球场",
+    invoiceNumber: "26452000000870464401",
+    fileName: "企业微信截图_20260819150612.png",
+    fileUrl: "./assets/invoice_sample_1.png",
+    sellerName: "广西昆腾机电设备有限公司",
+    contractNo: "HT-2026-000018",
+    orderCode: "—",
+    untaxedAmount: 305239.48,
+    taxAmount: 39681.14,
+    totalAmount: 344920.62,
+    remark: "配电照明设备专款"
+  },
+  {
+    id: 7,
+    issueDate: "2026-02-04",
+    projectName: "—",
+    invoiceNumber: "26452000000199497586",
+    fileName: "发票扫描件_电梯.png",
+    fileUrl: "./assets/invoice_sample_1.png",
+    sellerName: "广西三迅电梯有限公司",
+    contractNo: "—",
+    orderCode: "—",
+    untaxedAmount: 87433.63,
+    taxAmount: 11366.37,
+    totalAmount: 98800.00,
+    remark: "客梯预付款"
+  }
+];
+
+// App States
+let currentMainView = "contract";
+let currentContractSubtab = "project";
+let currentEditingInvoiceId = null;
+let currentLightboxIdx = 0;
+let lightboxZoom = 1;
+let lightboxRotation = 0;
+let workspaceRotation = 0;
+let pendingVoidInvoiceId = null;
+
+// 全局关键字高亮辅助函数 (黑字浅黄底)
+function highlightMatch(text, keyword) {
+  if (!text) return "";
+  const str = String(text);
+  if (!keyword || !keyword.trim()) return escapeHtml(str);
+  
+  const kw = keyword.trim();
+  const escapedKw = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escapedKw})`, 'gi');
+  return escapeHtml(str).replace(regex, '<mark class="search-highlight">$1</mark>');
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+// 页面初始化
+window.addEventListener("DOMContentLoaded", () => {
+  renderContractTable();
+  renderInvoiceTable();
+
+  // 点击外部收起自定义下拉菜单
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".custom-select")) {
+      document.querySelectorAll(".select-dropdown-menu").forEach(m => m.hidden = true);
+      document.querySelectorAll(".select-trigger").forEach(t => t.classList.remove("is-active"));
+    }
+  });
+
+  // 键盘快捷键支持
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeLightbox();
+      closeInvoiceWorkspace();
+      closeDangerConfirmModal();
+    } else if (e.key === "ArrowLeft") {
+      if (!document.getElementById("lightboxModal").hidden) stepLightbox(-1);
+    } else if (e.key === "ArrowRight") {
+      if (!document.getElementById("lightboxModal").hidden) stepLightbox(1);
+    }
+  });
+});
+
+/* ============================================================================
+   自定义下拉选择器 (Custom Dropdown Controller)
+   ========================================================================== */
+function toggleDropdown(selectId) {
+  const container = document.getElementById(selectId);
+  if (!container) return;
+  const menu = container.querySelector(".select-dropdown-menu");
+  const trigger = container.querySelector(".select-trigger");
+
+  const willOpen = menu.hidden;
+  // 先关掉其他下拉
+  document.querySelectorAll(".select-dropdown-menu").forEach(m => m.hidden = true);
+  document.querySelectorAll(".select-trigger").forEach(t => t.classList.remove("is-active"));
+
+  if (willOpen) {
+    menu.hidden = false;
+    trigger.classList.add("is-active");
+  }
+}
+
+function selectDropdownOption(selectId, value, callback) {
+  const container = document.getElementById(selectId);
+  if (!container) return;
+  const triggerLabel = container.querySelector(".trigger-label");
+  const options = container.querySelectorAll(".select-option");
+
+  options.forEach(opt => {
+    const isTarget = opt.innerText.trim().startsWith(value) || (value === "" && opt.innerText.includes("全部"));
+    opt.classList.toggle("is-selected", isTarget);
+  });
+
+  triggerLabel.innerText = value === "" ? (container.id.includes("Seller") ? "全部销售方" : (container.id.includes("Month") ? "全部月份" : "全部项目")) : value;
+  container.dataset.value = value;
+  container.querySelector(".select-dropdown-menu").hidden = true;
+  container.querySelector(".select-trigger").classList.remove("is-active");
+
+  if (callback) callback();
+}
+
+/* ============================================================================
+   View Switching & Tabs
+   ========================================================================== */
+function switchMainView(view) {
+  currentMainView = view;
+  const isContract = view === "contract";
+
+  document.getElementById("viewContractOverview").hidden = !isContract;
+  document.getElementById("viewInvoice").hidden = isContract;
+
+  document.getElementById("tabBtnContract").classList.toggle("is-active", isContract);
+  document.getElementById("tabBtnInvoice").classList.toggle("is-active", !isContract);
+
+  document.getElementById("menuContractOverview").classList.toggle("is-active", isContract);
+  document.getElementById("menuInvoice").classList.toggle("is-active", !isContract);
+
+  document.getElementById("breadcrumbText").innerText = isContract ? "供应商合同管理一览" : "发票管理";
+}
+
+/* ============================================================================
+   Contract Table Rendering (严格遵循原平台 11 列，订单数纯文本展示，绝无多余操作列)
+   ========================================================================== */
+function switchContractSubtab(sub) {
+  currentContractSubtab = sub;
+  document.getElementById("subtabCompany").classList.toggle("is-active", sub === "company");
+  document.getElementById("subtabProject").classList.toggle("is-active", sub === "project");
+  document.getElementById("customContractProjectSelect").style.display = sub === "project" ? "block" : "none";
+  renderContractTable();
+}
+
+function renderContractTable() {
+  const tbody = document.getElementById("contractTableBody");
+  const keyword = document.getElementById("contractSearchInput").value.trim().toLowerCase();
+  const projectVal = document.getElementById("customContractProjectSelect").dataset.value || "法辅在线·南宁总部";
+
+  let list = initialContractData.filter(item => {
+    if (currentContractSubtab === "project" && projectVal !== "全部项目") {
+      if (item.project !== projectVal) return false;
+    }
+    if (keyword) {
+      const matchSupplier = item.supplierName.toLowerCase().includes(keyword);
+      const matchContact = item.contactStatus.toLowerCase().includes(keyword);
+      if (!matchSupplier && !matchContact) return false;
+    }
+    return true;
+  });
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11" style="text-align: center; padding: 36px; color: var(--content-muted);">未找到符合条件的供应商履约记录</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((item, idx) => {
+    // 合同状况 (原平台绿色与粉红状态标签)
+    const contractTag = item.hasContract
+      ? `<span class="status-pill is-success">有合同 1</span>`
+      : `<span class="status-pill is-warning">无合同</span>`;
+
+    // 订单数：原平台不可点击，纯数字文本展示
+    const orderDisplay = `<span style="font-variant-numeric: tabular-nums; white-space: nowrap;">${item.orderCount}</span>`;
+
+    return `
+      <tr>
+        <td style="color: var(--content-muted); white-space: nowrap;">${idx + 1}</td>
+        <td>
+          <div class="table-ellipsis-cell" style="max-width: 250px; font-weight: 600; color: var(--content-title);"
+               onmouseenter="showTextToast(event, '${escapeHtml(item.supplierName)}')"
+               onmouseleave="hideTextToast()"
+               title="${escapeHtml(item.supplierName)}">
+            ${highlightMatch(item.supplierName, keyword)}
+          </div>
+          <div style="font-size: 11.5px; color: var(--content-muted); margin-top: 2px; white-space: nowrap;">${highlightMatch(item.contactStatus, keyword)}</div>
+        </td>
+        <td style="white-space: nowrap;">${contractTag}</td>
+        <td style="text-align: center; white-space: nowrap;">${orderDisplay}</td>
+        <td style="text-align: right; font-weight: 600; white-space: nowrap;" title="${(item.contractAmount * 10000).toLocaleString('zh-CN')} 元">
+          ${item.contractAmount.toFixed(2)}
+        </td>
+        <td style="text-align: right; white-space: nowrap;" title="${(item.supplyAmount * 10000).toLocaleString('zh-CN')} 元">
+          ${item.supplyAmount.toFixed(2)}
+        </td>
+        <td style="text-align: right; white-space: nowrap;" title="${(item.invoiceAmount * 10000).toLocaleString('zh-CN')} 元">
+          ${item.invoiceAmount.toFixed(2)}
+        </td>
+        <td style="text-align: right; font-weight: 700; white-space: nowrap; color: ${item.unpaidAmount > 0 ? 'var(--status-danger)' : 'var(--content-title)'};" title="${(item.unpaidAmount * 10000).toLocaleString('zh-CN')} 元">
+          ${item.unpaidAmount.toFixed(2)}
+        </td>
+        <td style="text-align: center; color: var(--content-disabled); font-size: 12px; white-space: nowrap;">待接入</td>
+        <td style="text-align: center; color: var(--content-disabled); font-size: 12px; white-space: nowrap;">待接入</td>
+        <td style="text-align: center; color: var(--content-disabled); font-size: 12px; white-space: nowrap;">待接入</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function filterContractTable() { renderContractTable(); }
+
+function resetContractFilter() {
+  document.getElementById("contractSearchInput").value = "";
+  selectDropdownOption('customContractProjectSelect', '法辅在线·南宁总部');
+  renderContractTable();
+  showToast("台账筛选已复位");
+}
+
+/* ============================================================================
+   Invoice Table Rendering (高亮黑字浅黄底，幽灵按钮规范化，单行防折行与超长Toast)
+   ========================================================================== */
+function renderInvoiceTable() {
+  const tbody = document.getElementById("invoiceTableBody");
+  const keyword = document.getElementById("invoiceSearchInput").value.trim().toLowerCase();
+  const sellerVal = document.getElementById("customInvoiceSellerSelect").dataset.value || "";
+  const monthVal = document.getElementById("customInvoiceMonthSelect").dataset.value || "";
+
+  let list = invoiceRecords.filter(item => {
+    if (sellerVal && item.sellerName !== sellerVal) return false;
+    if (monthVal && !item.issueDate.startsWith(monthVal)) return false;
+    if (keyword) {
+      const hit = item.invoiceNumber.includes(keyword) ||
+                  item.sellerName.toLowerCase().includes(keyword) ||
+                  item.contractNo.toLowerCase().includes(keyword) ||
+                  item.issueDate.includes(keyword) ||
+                  item.projectName.toLowerCase().includes(keyword);
+      if (!hit) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("invoiceRecordsCountTip").innerText = `${list.length} 条记录`;
+  document.getElementById("totalInvoiceRecordCount").innerText = list.length;
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 36px; color: var(--content-muted);">未找到符合条件的发票台账记录</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((item) => {
+    // 附件文件名超链接（严格单行防折行 + 溢出省略号 + 移入显示全部文字 Toast）
+    const fileHtml = item.fileName
+      ? `<button type="button" class="attachment-link-btn" onclick="openLightboxByRecordId(${item.id})"
+                 onmouseenter="showTextToast(event, '${escapeHtml(item.fileName)}')"
+                 onmouseleave="hideTextToast()"
+                 title="${escapeHtml(item.fileName)}">
+           <svg class="svg-icon" style="width: 12px; height: 12px; flex-shrink: 0;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+           <span class="attachment-text">${highlightMatch(item.fileName, keyword)}</span>
+         </button>`
+      : `<span style="font-size: 11.5px; color: var(--content-muted);">无凭证原件</span>`;
+
+    // 合同编号处理（原平台蓝色可点击演示，无关联显示横杠 —）
+    let contractHtml = '';
+    if (!item.contractNo || item.contractNo === '—' || item.contractNo.includes('暂不关联') || item.contractNo.trim() === '') {
+      contractHtml = '<span class="empty-dash">—</span>';
+    } else {
+      const match = item.contractNo.match(/(HT-[\w-]+)/);
+      const displayCode = match ? match[1] : item.contractNo;
+      contractHtml = `<a href="javascript:void(0)" class="table-code-link" onclick="mockNavigateContract('${displayCode}')"
+                         onmouseenter="showTextToast(event, '关联合同：${displayCode}（点击跳转详情）')"
+                         onmouseleave="hideTextToast()"
+                         title="点击查看合同详情（演示）">${highlightMatch(displayCode, keyword)}</a>`;
+    }
+
+    // 采购单处理（原平台蓝色可点击演示，无关联显示横杠 —）
+    let orderHtml = '';
+    if (!item.orderCode || item.orderCode === '—' || item.orderCode.includes('暂不关联') || item.orderCode.trim() === '') {
+      orderHtml = '<span class="empty-dash">—</span>';
+    } else {
+      const match = item.orderCode.match(/(CG-[\w-]+)/);
+      const displayCode = match ? match[1] : item.orderCode;
+      orderHtml = `<a href="javascript:void(0)" class="table-code-link" onclick="mockNavigateOrder('${displayCode}')"
+                         onmouseenter="showTextToast(event, '关联采购单：${displayCode}（点击跳转详情）')"
+                         onmouseleave="hideTextToast()"
+                         title="点击查看采购单详情（演示）">${highlightMatch(displayCode, keyword)}</a>`;
+    }
+
+    return `
+      <tr>
+        <td style="color: var(--content-secondary); white-space: nowrap;">${highlightMatch(item.issueDate, keyword)}</td>
+        <td>
+          <div class="table-ellipsis-cell" style="max-width: 175px; font-size: 12.5px; color: var(--content-title);"
+               onmouseenter="showTextToast(event, '${escapeHtml(item.projectName)}')"
+               onmouseleave="hideTextToast()"
+               title="${escapeHtml(item.projectName)}">
+            ${highlightMatch(item.projectName, keyword)}
+          </div>
+        </td>
+        <td>
+          <div style="font-weight: 600; color: var(--content-title); font-variant-numeric: tabular-nums; white-space: nowrap;">
+            ${highlightMatch(item.invoiceNumber, keyword)}
+          </div>
+          <div style="margin-top: 3px;">${fileHtml}</div>
+        </td>
+        <td>
+          <div class="table-ellipsis-cell" style="max-width: 155px; font-size: 12.5px; color: var(--content-primary);"
+               onmouseenter="showTextToast(event, '${escapeHtml(item.sellerName)}')"
+               onmouseleave="hideTextToast()"
+               title="${escapeHtml(item.sellerName)}">
+            ${highlightMatch(item.sellerName, keyword)}
+          </div>
+        </td>
+        <td style="white-space: nowrap; word-break: keep-all;">${contractHtml}</td>
+        <td style="white-space: nowrap; word-break: keep-all;">${orderHtml}</td>
+        <td style="text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;">${item.untaxedAmount.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</td>
+        <td style="text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;">${item.taxAmount.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</td>
+        <td style="text-align: right; font-weight: 700; white-space: nowrap; color: var(--content-title); font-variant-numeric: tabular-nums;">
+          ${item.totalAmount.toLocaleString('zh-CN', {minimumFractionDigits: 2})}
+        </td>
+        <td style="text-align: center; white-space: nowrap;">
+          <div style="display: inline-flex; align-items: center; gap: 6px; justify-content: center;">
+            <button type="button" class="ghost-btn is-primary" onclick="openInvoiceEditor(${item.id})">编辑</button>
+            <button type="button" class="ghost-btn is-danger" onclick="promptVoidInvoice(${item.id})">作废</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function filterInvoiceTable() { renderInvoiceTable(); }
+
+function resetInvoiceFilter() {
+  document.getElementById("invoiceSearchInput").value = "";
+  selectDropdownOption('customInvoiceSellerSelect', '');
+  selectDropdownOption('customInvoiceMonthSelect', '');
+  renderInvoiceTable();
+  showToast("发票查询条件已重置");
+}
+
+function exportInvoiceData() {
+  showToast("发票台账已开始导出生成...", "success");
+}
+
+/* ============================================================================
+   作废确认弹窗 (UI 规范高危合规确认，杜绝原生 confirm)
+   ========================================================================== */
+function promptVoidInvoice(id) {
+  pendingVoidInvoiceId = id;
+  const rec = invoiceRecords.find(r => r.id === id);
+  if (!rec) return;
+
+  document.getElementById("confirmModalDesc").innerText = 
+    `确定要作废发票（号码：${rec.invoiceNumber}，销售方：${rec.sellerName}）吗？此操作不可逆，作废后将冲减已收票金额并计入系统合规审计日志。`;
+  document.getElementById("dangerConfirmModal").hidden = false;
+}
+
+function closeDangerConfirmModal() {
+  document.getElementById("dangerConfirmModal").hidden = true;
+  pendingVoidInvoiceId = null;
+}
+
+function executeVoidInvoice() {
+  if (!pendingVoidInvoiceId) return;
+  const rec = invoiceRecords.find(r => r.id === pendingVoidInvoiceId);
+  if (rec) {
+    invoiceRecords = invoiceRecords.filter(r => r.id !== pendingVoidInvoiceId);
+    renderInvoiceTable();
+    showToast(`发票 ${rec.invoiceNumber} 已成功作废`, "danger");
+  }
+  closeDangerConfirmModal();
+}
+
+/* ============================================================================
+   Lightbox In-Situ Gallery Implementation (就地画廊预览)
+   ========================================================================== */
+function openLightboxByRecordId(id) {
+  const idx = invoiceRecords.findIndex(r => r.id === id);
+  if (idx !== -1) {
+    currentLightboxIdx = idx;
+    updateLightboxStage();
+    document.getElementById("lightboxModal").hidden = false;
+  }
+}
+
+function updateLightboxStage() {
+  const item = invoiceRecords[currentLightboxIdx];
+  if (!item) return;
+
+  document.getElementById("lightboxFileName").innerText = item.fileName || "发票原件";
+  document.getElementById("lightboxFileSubtitle").innerText = `发票号码: ${item.invoiceNumber} · 销售方: ${item.sellerName} · 价税合计: ¥${item.totalAmount.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+
+  const img = document.getElementById("lightboxImage");
+  img.src = item.fileUrl || "./assets/invoice_sample_1.png";
+
+  resetLightboxTransform();
+}
+
+function stepLightbox(dir) {
+  currentLightboxIdx += dir;
+  if (currentLightboxIdx < 0) currentLightboxIdx = invoiceRecords.length - 1;
+  if (currentLightboxIdx >= invoiceRecords.length) currentLightboxIdx = 0;
+  updateLightboxStage();
+}
+
+function zoomLightbox(delta) {
+  lightboxZoom = Math.min(3, Math.max(0.4, lightboxZoom + delta));
+  applyLightboxTransform();
+}
+
+function rotateLightbox() {
+  lightboxRotation = (lightboxRotation + 90) % 360;
+  applyLightboxTransform();
+}
+
+function resetLightboxTransform() {
+  lightboxZoom = 1;
+  lightboxRotation = 0;
+  applyLightboxTransform();
+}
+
+function applyLightboxTransform() {
+  const img = document.getElementById("lightboxImage");
+  img.style.transform = `scale(${lightboxZoom}) rotate(${lightboxRotation}deg)`;
+  document.getElementById("lightboxZoomLevelText").innerText = `${Math.round(lightboxZoom * 100)}%`;
+}
+
+function closeLightbox() {
+  document.getElementById("lightboxModal").hidden = true;
+}
+
+function downloadCurrentLightboxFile() {
+  const item = invoiceRecords[currentLightboxIdx];
+  showToast(`已开始下载发票原件: ${item?.fileName || 'invoice.png'}`);
+}
+
+/* ============================================================================
+   Workspace Modal: 彻底解决输入框超出、右侧截断与横向滚动条
+   ========================================================================== */
+function openInvoiceEditor(recordId) {
+  currentEditingInvoiceId = recordId;
+  const isEdit = recordId !== null;
+
+  document.getElementById("modalHeaderActionName").innerText = isEdit ? "编辑发票" : "新建发票登记";
+
+  if (isEdit) {
+    const item = invoiceRecords.find(r => r.id === recordId);
+    if (!item) return;
+
+    selectDropdownOption('formCustomProjectSelect', 'CPP20261102193465 · 法辅在线南宁总部装修');
+    selectDropdownOption('formCustomContractSelect', item.contractNo !== "—" ? item.contractNo : "暂不关联合同");
+    selectDropdownOption('formCustomOrderSelect', item.orderCode !== "—" ? item.orderCode : "暂不关联采购单");
+
+    document.getElementById("formInvoiceNumber").value = item.invoiceNumber;
+    document.getElementById("formIssueDate").value = item.issueDate;
+    document.getElementById("formSellerName").value = item.sellerName;
+    document.getElementById("formTotalAmount").value = item.totalAmount;
+    document.getElementById("formTaxAmount").value = item.taxAmount;
+    document.getElementById("formRemark").value = item.remark || "";
+
+    document.getElementById("invoiceImageWrapper").hidden = false;
+    document.getElementById("invoiceUploadDropzone").hidden = true;
+    document.getElementById("workspaceInvoiceImg").src = item.fileUrl || "./assets/invoice_sample_1.png";
+    document.getElementById("currentAttachmentName").innerText = item.fileName || "企业微信截图_20261104092952.png";
+    document.getElementById("ocrStatusTipText").innerHTML = `<span class="status-pill is-success" style="font-size: 11px; padding: 1px 6px;">OCR 已匹配</span> 凭证原件与右侧关键字段已自动回显对齐`;
+
+  } else {
+    selectDropdownOption('formCustomProjectSelect', 'CPP20261102193465 · 法辅在线南宁总部装修');
+    selectDropdownOption('formCustomContractSelect', '暂不关联合同');
+    selectDropdownOption('formCustomOrderSelect', '暂不关联采购单');
+
+    document.getElementById("formInvoiceNumber").value = "";
+    document.getElementById("formIssueDate").value = new Date().toISOString().split("T")[0];
+    document.getElementById("formSellerName").value = "";
+    document.getElementById("formTotalAmount").value = "0.00";
+    document.getElementById("formTaxAmount").value = "0.00";
+    document.getElementById("formRemark").value = "";
+
+    document.getElementById("invoiceImageWrapper").hidden = true;
+    document.getElementById("invoiceUploadDropzone").hidden = false;
+    document.getElementById("currentAttachmentName").innerText = "尚未上传附件";
+    document.getElementById("ocrStatusTipText").innerHTML = `<span class="status-pill is-warning" style="font-size: 11px; padding: 1px 6px;">待上传</span> 上传后将自动 OCR 识别提取并回填表单`;
+  }
+
+  calculateUntaxedAmount();
+  workspaceRotation = 0;
+  applyWorkspaceImgTransform();
+
+  document.getElementById("invoiceWorkspaceModal").hidden = false;
+}
+
+function closeInvoiceWorkspace() {
+  document.getElementById("invoiceWorkspaceModal").hidden = true;
+}
+
+// 精准计算不含税金额，消除浮点数精度 bug
+function calculateUntaxedAmount() {
+  const total = parseFloat(document.getElementById("formTotalAmount").value) || 0;
+  const tax = parseFloat(document.getElementById("formTaxAmount").value) || 0;
+  const untaxed = Math.max(0, total - tax);
+  document.getElementById("formUntaxedAmount").value = Number(untaxed.toFixed(2)).toLocaleString('zh-CN', {minimumFractionDigits: 2});
+}
+
+function rotateWorkspaceImage() {
+  workspaceRotation = (workspaceRotation + 90) % 360;
+  applyWorkspaceImgTransform();
+}
+
+function applyWorkspaceImgTransform() {
+  const img = document.getElementById("workspaceInvoiceImg");
+  if (img) img.style.transform = `scale(1) rotate(${workspaceRotation}deg)`;
+}
+
+function triggerFileInput() {
+  document.getElementById("workspaceFileInput").click();
+}
+
+function handleWorkspaceFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById("workspaceInvoiceImg").src = e.target.result;
+    document.getElementById("invoiceImageWrapper").hidden = false;
+    document.getElementById("invoiceUploadDropzone").hidden = true;
+    document.getElementById("currentAttachmentName").innerText = file.name;
+    simulateOcrPipeline(file.name);
+  };
+  reader.readAsDataURL(file);
+}
+
+function mockLoadSampleInvoice() {
+  document.getElementById("workspaceInvoiceImg").src = "./assets/invoice_sample_1.png";
+  document.getElementById("invoiceImageWrapper").hidden = false;
+  document.getElementById("invoiceUploadDropzone").hidden = true;
+  document.getElementById("currentAttachmentName").innerText = "增值税发票_南宁东站采购.png";
+  simulateOcrPipeline("增值税发票_南宁东站采购.png");
+}
+
+function simulateOcrPipeline(fileName) {
+  showToast("正在通过 OCR 识别发票要素...", "warning");
+  document.getElementById("ocrStatusTipText").innerHTML = `<span class="status-pill is-info" style="font-size: 11px; padding: 1px 6px;">识别中...</span> 正在解析凭证图像要素`;
+
+  setTimeout(() => {
+    document.getElementById("formInvoiceNumber").value = "26452000000984051136";
+    document.getElementById("formSellerName").value = "北海新昌建设工程有限公司";
+    document.getElementById("formIssueDate").value = "2026-06-09";
+    document.getElementById("formTotalAmount").value = "158750.48";
+    document.getElementById("formTaxAmount").value = "18263.33";
+    calculateUntaxedAmount();
+
+    document.getElementById("ocrStatusTipText").innerHTML = `<span class="status-pill is-success" style="font-size: 11px; padding: 1px 6px;">OCR 完成</span> 已成功对账回填发票号、销售方与价税金额`;
+    showToast("发票 OCR 自动识别完成，字段已同屏回填！", "success");
+  }, 500);
+}
+
+function saveInvoiceRecord() {
+  const invoiceNum = document.getElementById("formInvoiceNumber").value.trim();
+  const sellerName = document.getElementById("formSellerName").value.trim();
+  const issueDate = document.getElementById("formIssueDate").value;
+  const total = parseFloat(document.getElementById("formTotalAmount").value) || 0;
+  const tax = parseFloat(document.getElementById("formTaxAmount").value) || 0;
+  const untaxed = Math.max(0, total - tax);
+  const contractCode = document.getElementById("formCustomContractSelect").dataset.value || "—";
+  const orderCode = document.getElementById("formCustomOrderSelect").dataset.value || "—";
+  const remark = document.getElementById("formRemark").value.trim();
+  const fileName = document.getElementById("currentAttachmentName").innerText;
+
+  if (!invoiceNum) { showToast("请填写完整的发票号码", "danger"); return; }
+  if (!sellerName) { showToast("请填写销售方公司全称", "danger"); return; }
+  if (total <= 0) { showToast("价税合计金额必须大于0", "danger"); return; }
+  if (tax > total) { showToast("税额不能大于价税合计金额", "danger"); return; }
+
+  if (currentEditingInvoiceId) {
+    const item = invoiceRecords.find(r => r.id === currentEditingInvoiceId);
+    if (item) {
+      item.invoiceNumber = invoiceNum;
+      item.sellerName = sellerName;
+      item.issueDate = issueDate;
+      item.totalAmount = total;
+      item.taxAmount = tax;
+      item.untaxedAmount = Number(untaxed.toFixed(2));
+      item.contractNo = contractCode;
+      item.orderCode = orderCode;
+      item.remark = remark;
+      if (fileName !== "尚未上传附件") item.fileName = fileName;
+    }
+    showToast("发票编辑已成功保存并入库！", "success");
+  } else {
+    const newRecord = {
+      id: Date.now(),
+      issueDate,
+      projectName: "CPP20261102193465 · 法辅在线南宁总部装修",
+      invoiceNumber: invoiceNum,
+      fileName: fileName === "尚未上传附件" ? "发票扫描原件.png" : fileName,
+      fileUrl: "./assets/invoice_sample_1.png",
+      sellerName,
+      contractNo: contractCode,
+      orderCode,
+      untaxedAmount: Number(untaxed.toFixed(2)),
+      taxAmount: tax,
+      totalAmount: total,
+      remark
+    };
+    invoiceRecords.unshift(newRecord);
+    showToast("新发票已成功登记并完成财务核销！", "success");
+  }
+
+  renderInvoiceTable();
+  closeInvoiceWorkspace();
+}
+
+/* ============================================================================
+   Toast Utility
+   ========================================================================== */
+function showToast(msg, type = "normal") {
+  const container = document.getElementById("toastContainer");
+  const el = document.createElement("div");
+  el.className = `toast-item ${type === 'success' ? 'is-success' : (type === 'danger' ? 'is-danger' : (type === 'warning' ? 'is-warning' : ''))}`;
+  el.innerHTML = `<span>${msg}</span>`;
+  container.appendChild(el);
+
+  setTimeout(() => {
+    el.style.opacity = "0";
+    el.style.transform = "translateY(10px)";
+    el.style.transition = "all 0.2s ease";
+    setTimeout(() => el.remove(), 200);
+  }, 2400);
+}
+
+/* ============================================================================
+   Hover Text Toast / Tooltip (单元格省略号超长文本移入气泡)
+   ========================================================================== */
+function showTextToast(e, text) {
+  if (!text || text === "—") return;
+  let tip = document.getElementById("hoverTextTooltip");
+  if (!tip) {
+    tip = document.createElement("div");
+    tip.id = "hoverTextTooltip";
+    tip.className = "hover-text-tooltip";
+    document.body.appendChild(tip);
+  }
+  tip.innerText = text;
+  tip.style.display = "block";
+
+  const target = e.currentTarget;
+  const rect = target.getBoundingClientRect();
+  const tipWidth = tip.offsetWidth;
+  const tipHeight = tip.offsetHeight;
+
+  let left = rect.left + rect.width / 2 - tipWidth / 2;
+  let top = rect.top - tipHeight - 8;
+
+  if (left < 10) left = 10;
+  if (left + tipWidth > window.innerWidth - 10) left = window.innerWidth - tipWidth - 10;
+  if (top < 10) {
+    top = rect.bottom + 8;
+    tip.classList.add("tooltip-bottom");
+  } else {
+    tip.classList.remove("tooltip-bottom");
+  }
+
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
+
+  requestAnimationFrame(() => {
+    tip.classList.add("is-visible");
+  });
+}
+
+function hideTextToast() {
+  const tip = document.getElementById("hoverTextTooltip");
+  if (!tip) return;
+  tip.classList.remove("is-visible");
+  setTimeout(() => {
+    if (!tip.classList.contains("is-visible")) {
+      tip.style.display = "none";
+    }
+  }, 150);
+}
+
+/* ============================================================================
+   Mock Navigation Links (原平台合同编号与采购单跳转演示)
+   ========================================================================== */
+function mockNavigateContract(code) {
+  showToast(`已触发关联合同跳转演示：打开合同 [${code}] 详情（演示模式无需实际跳转）`, "normal");
+}
+
+function mockNavigateOrder(code) {
+  showToast(`已触发关联采购单跳转演示：打开采购单 [${code}] 详情（演示模式无需实际跳转）`, "normal");
+}
+</script>
+</body>
+</html>
